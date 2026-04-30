@@ -1,0 +1,3168 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AlphaSheep — 訂單</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  .order-bar {
+    justify-content: flex-start !important;
+    gap: 18px !important;
+  }
+  
+  .order-bar .bar-total {
+    flex: 0 0 auto !important;
+    min-width: 110px !important;
+  }
+  
+  .cta-decision-copy {
+    flex: 0 1 520px !important;
+    max-width: 520px !important;
+    margin-left: 0 !important;
+    padding-left: 18px !important;
+  }
+  
+  .order-bar .submit-btn {
+    margin-left: auto !important;
+  }
+  </style>
+
+<style>
+  :root {
+    --black: #111;
+    --white: #fafaf8;
+    --gray: #888;
+    --light: #f2f1ee;
+    --border: #ddd;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--white);
+    color: var(--black);
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  header {
+    background: var(--black);
+    color: var(--white);
+    text-align: center;
+    padding: 0.9rem 1rem 0.6rem;
+    letter-spacing: 0.15em;
+  }
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.8rem, 10vw, 5rem);
+    letter-spacing: 0.2em;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  header p {
+    font-size: 12px;
+    color: #aaa;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+  }
+
+  /* Layout */
+  main {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+    transition: max-width 0.25s ease;
+  }
+  main.has-selected-items {
+    max-width: 1560px;
+  }
+  .order-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+    transition: grid-template-columns 0.25s ease;
+  }
+  main.has-selected-items .order-layout {
+    grid-template-columns: minmax(0, 1fr) 560px;
+  }
+  .order-left { min-width: 0; }
+  .order-side {
+    position: sticky;
+    top: 18px;
+    display: none;
+  }
+  main.has-selected-items .order-side.show { display: block; }
+  .side-card {
+    background: #fff;
+    border: 0.5px solid var(--border);
+    border-radius: 14px;
+    padding: 1.35rem;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.06);
+    animation: fadeUp 0.22s ease both;
+  }
+  .side-title {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    margin-bottom: 10px;
+  }
+  .side-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .side-title-row .side-title { margin-bottom: 0; }
+  .clear-all-btn {
+    width: 30px;
+    height: 30px;
+    border: 0.5px solid var(--border);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--black);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .clear-all-btn:hover { background: var(--black); color: #fff; border-color: var(--black); }
+  .side-note {
+    font-size: 11px;
+    color: var(--gray);
+    line-height: 1.6;
+    margin-bottom: 10px;
+  }
+  @media (max-width: 920px) {
+    main,
+    main.has-selected-items { max-width: 920px; }
+    main.has-selected-items .order-layout { grid-template-columns: 1fr; }
+    .order-side { position: static; }
+  }
+
+  .sec-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gray);
+    margin: 2rem 0 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .sec-label::after {
+    content: '';
+    flex: 1;
+    height: 0.5px;
+    background: var(--border);
+  }
+
+  .card {
+    background: #fff;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+    animation: fadeUp 0.4s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .field { margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  label {
+    display: block;
+    font-size: 11px;
+    color: var(--gray);
+    margin-bottom: 4px;
+    letter-spacing: 0.05em;
+  }
+  input, select, textarea {
+    width: 100%;
+    font-size: 14px;
+    font-family: 'Noto Sans TC', sans-serif;
+    border: 0.5px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 11px;
+    background: #fff;
+    color: var(--black);
+    outline: none;
+    transition: border 0.15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--black);
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* Chips */
+  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .chip {
+    padding: 7px 18px;
+    border: 0.5px solid var(--border);
+    border-radius: 99px;
+    font-size: 13px;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    background: #fff;
+    color: var(--black);
+    transition: all 0.12s;
+    user-select: none;
+  }
+  .chip:hover { border-color: #999; }
+  .chip.on {
+    background: var(--black);
+    color: #fff;
+    border-color: var(--black);
+  }
+
+  /* Style cards — large product grid */
+  .style-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 4px;
+  }
+  main.has-selected-items .style-grid {
+    grid-template-columns: repeat(2, minmax(240px, 1fr));
+  }
+  .style-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 16px 0 6px;
+  }
+  .style-pager button {
+    border: 0.5px solid var(--border);
+    background: #fff;
+    color: var(--black);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .style-pager button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .style-pager span {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 0.08em;
+  }
+
+
+  @media (max-width: 1200px) {
+    .style-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    main.has-selected-items .style-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    .style-grid,
+    main.has-selected-items .style-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  }
+  @media (max-width: 460px) {
+    .style-grid,
+    main.has-selected-items .style-grid { grid-template-columns: 1fr; gap: 16px; }
+  }
+
+  .style-card {
+    border: 0.5px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    background: #fff;
+    transition: border-color 0.12s, transform 0.12s;
+    user-select: none;
+    position: relative;
+  }
+  .style-card:hover { border-color: #999; transform: translateY(-1px); }
+  .style-card.on { border: 2px solid var(--black); }
+  .style-card.on::after {
+    content: '✓';
+    position: absolute;
+    top: 6px; right: 6px;
+    width: 28px; height: 28px;
+    background: var(--black);
+    color: #fff;
+    border-radius: 50%;
+    font-size: 11px;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 20px;
+    text-align: center;
+  }
+  .style-card img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    display: block;
+    background: #f5f5f3;
+  }
+  /* 預覽按鈕 overlay */
+  .style-card .preview-btn {
+    position: absolute;
+    bottom: 64px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255,255,255,0.92);
+    border: 0.5px solid var(--border);
+    border-radius: 99px;
+    font-size: 11px;
+    font-family: 'Noto Sans TC', sans-serif;
+    padding: 7px 18px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .style-card:hover .preview-btn { opacity: 1; pointer-events: auto; }
+  .style-card .preview-btn { font-size: 13px; }
+  @media (hover: none), (pointer: coarse) {
+    .style-card .preview-btn { opacity: 1; pointer-events: auto; }
+  }
+
+  .style-card-info {
+    padding: 14px 16px 16px;
+  }
+  .style-card .sname { font-size: 17px; font-weight: 500; }
+  .style-card .sprice { font-size: 14px; color: var(--gray); margin-top: 3px; }
+
+  /* 已選標籤列 */
+  .selected-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    min-height: 0;
+  }
+  .sel-tag {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--black);
+    color: #fff;
+    border-radius: 99px;
+    font-size: 11px;
+    padding: 4px 10px 4px 12px;
+  }
+  .sel-tag button {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0;
+    opacity: 0.7;
+  }
+  .sel-tag button:hover { opacity: 1; }
+
+  /* Lightbox */
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.82);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox-inner {
+    position: relative;
+    max-width: min(860px, 86vw);
+    width: 100%;
+    max-height: calc(100vh - 48px);
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    animation: lbIn 0.2s ease both;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 28px 80px rgba(0,0,0,0.36);
+  }
+  .lightbox-media {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 118px;
+    gap: 12px;
+    padding: 52px 72px 18px;
+    background: #fff;
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+  @keyframes lbIn {
+    from { opacity: 0; transform: scale(0.94); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .lightbox-main-img {
+    width: 100%;
+    max-height: min(620px, calc(100vh - 330px));
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    display: block;
+    background: #f7f7f5;
+    border: 1px solid #e2e0da;
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: inset 0 0 0 10px #fff;
+    flex: 0 1 auto;
+  }
+
+  /* 純符號左右切換：留在框架內，不壓圖片 */
+  .lightbox-nav {
+    position: absolute;
+    top: 50%;
+    width: 38px;
+    height: 72px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: rgba(17,17,17,0.48);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 64px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 8;
+    opacity: 0.72;
+    transform: translateY(-50%);
+    transition: color 0.22s ease, opacity 0.22s ease, transform 0.22s ease, text-shadow 0.22s ease, filter 0.22s ease;
+  }
+  .lightbox-nav.prev { left: 30px; }
+  .lightbox-nav.next { right: 30px; }
+  .lightbox-nav::after {
+    content: '';
+    position: absolute;
+    width: 1px;
+    height: 0;
+    background: rgba(17,17,17,0.35);
+    transition: height 0.22s ease, opacity 0.22s ease;
+    opacity: 0;
+  }
+  .lightbox-nav.prev::after { right: -9px; }
+  .lightbox-nav.next::after { left: -9px; }
+  .lightbox-nav:hover {
+    color: rgba(17,17,17,0.96);
+    opacity: 1;
+    text-shadow: 0 0 18px rgba(17,17,17,0.16), 0 12px 28px rgba(17,17,17,0.10);
+    filter: contrast(1.16);
+    letter-spacing: 0.03em;
+  }
+  .lightbox-nav.prev:hover { transform: translateY(-50%) translateX(-5px) scale(1.04); }
+  .lightbox-nav.next:hover { transform: translateY(-50%) translateX(5px) scale(1.04); }
+  .lightbox-nav:hover::after { height: 46px; opacity: 1; }
+  .lightbox-nav:active { opacity: 0.9; }
+
+  @media (max-width: 1120px) {
+    .lightbox-inner { max-width: min(780px, 90vw); }
+    .lightbox-media { padding-left: 60px; padding-right: 60px; }
+    .lightbox-nav.prev { left: 22px; }
+    .lightbox-nav.next { right: 22px; }
+  }
+  @media (max-width: 760px) {
+    .lightbox-inner { max-width: 94vw; overflow: hidden; }
+    .lightbox-media { grid-template-columns: 1fr; padding: 48px 18px 18px; }
+    .lightbox-nav {
+      top: auto;
+      bottom: 86px;
+      height: 46px;
+      font-size: 42px;
+      color: rgba(17,17,17,0.58);
+    }
+    .lightbox-nav.prev { left: 18px; }
+    .lightbox-nav.next { right: 18px; }
+  }
+  .lightbox-info {
+    padding: 14px 28px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .lightbox-info .lb-name { font-size: 18px; font-weight: 500; }
+  .lightbox-info .lb-price { font-size: 16px; color: var(--gray); }
+
+  /* 純叉叉：放回框架內，不用圓圈、不壓圖片 */
+  .lightbox-close {
+    position: absolute;
+    top: 14px;
+    right: 20px;
+    width: 34px;
+    height: 34px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    color: rgba(17,17,17,0.58);
+    font-size: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    z-index: 9;
+    transition: color 0.22s ease, opacity 0.22s ease, transform 0.22s ease, text-shadow 0.22s ease;
+  }
+  .lightbox-close::before,
+  .lightbox-close::after {
+    content: '';
+    position: absolute;
+    width: 0;
+    height: 1px;
+    background: rgba(17,17,17,0.38);
+    bottom: 1px;
+    transition: width 0.22s ease, opacity 0.22s ease;
+    opacity: 0;
+  }
+  .lightbox-close::before { right: 50%; }
+  .lightbox-close::after { left: 50%; }
+  .lightbox-close:hover {
+    color: rgba(17,17,17,0.95);
+    transform: rotate(90deg) scale(1.04);
+    text-shadow: 0 0 16px rgba(17,17,17,0.16);
+  }
+  .lightbox-close:hover::before,
+  .lightbox-close:hover::after { width: 12px; opacity: 1; }
+  @media (max-width: 760px) {
+    .lightbox-close { top: 10px; right: 14px; }
+    .lightbox-main-img { max-height: calc(100vh - 380px); }
+    .lightbox-select-btn {
+      margin: 8px 18px calc(18px + env(safe-area-inset-bottom));
+      width: calc(100% - 36px);
+    }
+  }
+  .lightbox-select-btn {
+    margin: 8px 28px 28px;
+    width: calc(100% - 56px);
+    padding: 14px;
+    background: var(--black);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.12s;
+    flex-shrink: 0;
+  }
+  .lightbox-select-btn:hover { opacity: 0.8; }
+  .lightbox-select-btn.selected-state {
+    background: var(--light);
+    color: var(--black);
+    border: 1px solid var(--border);
+  }
+
+  
+
+  /* Qty */
+  .qty-row { display: flex; align-items: center; gap: 12px; }
+  .qty-btn {
+    width: 32px; height: 32px;
+    border: 0.5px solid var(--border);
+    border-radius: 50%;
+    background: var(--light);
+    color: var(--black);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.1s;
+    flex-shrink: 0;
+  }
+  .qty-btn:hover { background: #e0e0dc; }
+  .qty-num { font-size: 17px; font-weight: 500; min-width: 28px; text-align: center; }
+
+  /* Price reading + calculation */
+  .price-read-box {
+    margin-top: 16px;
+    padding: 14px 16px;
+    background: var(--light);
+    border-radius: 9px;
+    line-height: 1.8;
+  }
+  .price-read-box .read-title,
+  .calc-box .calc-title {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .price-read-box p {
+    font-size: 12px;
+    color: var(--gray);
+  }
+  .price-read-box strong { color: var(--black); }
+
+  .calc-box {
+    margin-top: 12px;
+    padding-top: 14px;
+    border-top: 0.5px solid var(--border);
+  }
+  .detail-table-wrap {
+    width: 100%;
+    overflow: visible;
+    border: 0.5px solid var(--border);
+    border-radius: 9px;
+    background: #fff;
+  }
+  .detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 0;
+  }
+  .detail-table th,
+  .detail-table td {
+    padding: 10px 9px;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 12px;
+    text-align: left;
+    white-space: normal;
+    vertical-align: middle;
+  }
+  .detail-table th {
+    color: var(--gray);
+    font-weight: 500;
+    background: #fafaf8;
+  }
+  .detail-table tr:last-child td { border-bottom: none; }
+  .detail-table .num { text-align: right; }
+  .empty-detail { color: var(--gray); text-align: center !important; }
+
+  .calc-summary {
+    margin-top: 10px;
+    padding: 12px 16px;
+    background: var(--light);
+    border-radius: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+  }
+  .calc-summary .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .calc-summary .summary-label {
+    font-size: 12px;
+    color: var(--gray);
+  }
+  .calc-summary .summary-val {
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .calc-summary .summary-total {
+    grid-column: 1 / -1;
+    padding-top: 10px;
+    border-top: 0.5px solid var(--border);
+  }
+  .calc-summary .summary-total .summary-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    letter-spacing: 0.08em;
+  }
+  @media (max-width: 400px) {
+    .calc-summary { grid-template-columns: 1fr; }
+  }
+
+
+  .detail-style-cell { font-weight: 500; }
+  .detail-size-select {
+    width: 100%;
+    min-width: 72px;
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  .mini-qty {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+  }
+  .mini-qty button {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 0.5px solid var(--border);
+    background: var(--light);
+    cursor: pointer;
+    color: var(--black);
+  }
+  .mini-qty span { min-width: 18px; text-align: center; font-weight: 500; }
+  .remove-line {
+    border: none;
+    background: transparent;
+    color: var(--gray);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+  }
+  .remove-line:hover { color: var(--black); }
+  .detail-table.side-table { min-width: 0; table-layout: fixed; }
+  .detail-table.side-table th,
+  .detail-table.side-table td { padding: 10px 8px; }
+  .detail-table.side-table th:nth-child(1), .detail-table.side-table td:nth-child(1) { width: 31%; }
+  .detail-table.side-table th:nth-child(2), .detail-table.side-table td:nth-child(2) { width: 19%; }
+  .detail-table.side-table th:nth-child(3), .detail-table.side-table td:nth-child(3) { width: 22%; }
+  .detail-table.side-table th:nth-child(4), .detail-table.side-table td:nth-child(4) { width: 22%; }
+  .detail-table.side-table th:nth-child(5), .detail-table.side-table td:nth-child(5) { width: 6%; }
+  .size-warn { color: #c0392b; font-size: 11px; margin-top: 6px; display: none; }
+  .size-warn.show { display: block; }
+
+
+  .side-section {
+    margin-bottom: 18px;
+    padding-bottom: 18px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .side-section:last-child,
+  .side-section-last {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+  .side-inner-card {
+    background: var(--light);
+    border-radius: 9px;
+    padding: 14px 16px;
+  }
+
+  /* Pay — 單一轉帳區塊 */
+  .pay-info-box {
+    background: var(--light);
+    border-radius: 9px;
+    padding: 14px 16px;
+    margin-top: 4px;
+  }
+  .pay-bank-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .pay-bank-label { font-size: 11px; color: var(--gray); }
+  .pay-bank-val { font-size: 13px; font-weight: 500; }
+  .pay-acct-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 10px;
+    border-top: 0.5px solid var(--border);
+    margin-top: 6px;
+  }
+  .pay-acct-num {
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    font-family: 'Bebas Neue', sans-serif;
+  }
+  .copy-btn {
+    font-size: 11px;
+    font-family: 'Noto Sans TC', sans-serif;
+    padding: 5px 12px;
+    border: 0.5px solid var(--border);
+    border-radius: 99px;
+    background: #fff;
+    cursor: pointer;
+    transition: background 0.12s;
+    color: var(--black);
+  }
+  .copy-btn:hover { background: var(--border); }
+  .copy-btn.copied { background: var(--black); color: #fff; border-color: var(--black); }
+  .pay-note {
+    font-size: 11px;
+    color: var(--gray);
+    margin-top: 10px;
+    line-height: 1.7;
+  }
+  /* 末五碼輸入 */
+  .last5-wrap {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 0.5px solid var(--border);
+  }
+  .last5-wrap label { font-size: 11px; color: var(--gray); margin-bottom: 4px; display: block; }
+  .last5-input {
+    width: 100%;
+    font-size: 20px;
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 0.18em;
+    border: 0.5px solid var(--border);
+    border-radius: 7px;
+    padding: 10px 14px;
+    background: #fff;
+    color: var(--black);
+    outline: none;
+    transition: border 0.15s;
+    text-align: center;
+  }
+  .last5-input:focus { border-color: var(--black); }
+
+  /* Error */
+  .err {
+    font-size: 11px;
+    color: #c0392b;
+    margin-top: 4px;
+    display: none;
+  }
+
+  /* Order summary bar */
+  .order-bar {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    border-top: 0.5px solid var(--border);
+    padding: 12px 1.25rem calc(12px + env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    z-index: 100;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+  }
+  .order-bar .bar-total {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .order-bar .bar-label {
+    font-size: 10px;
+    color: var(--gray);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .order-bar .bar-amount {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+  .order-bar .submit-btn {
+    flex: 1;
+    max-width: 220px;
+    margin: 0;
+    padding: 13px;
+  }
+
+  /* Submit */
+  .submit-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--black);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 500;
+    font-family: 'Noto Sans TC', sans-serif;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    margin-top: 2rem;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .submit-btn:hover { opacity: 0.82; }
+  .submit-btn:active { transform: scale(0.98); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Success */
+  #success-view {
+    display: none;
+    text-align: center;
+    padding: 3rem 1rem;
+    animation: fadeUp 0.5s ease both;
+  }
+  .check-wrap {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: #e8f5e9;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.2rem;
+  }
+  #success-view h2 { font-size: 22px; font-weight: 500; margin-bottom: 10px; }
+  #success-view p { font-size: 13px; color: var(--gray); line-height: 1.9; }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    font-size: 11px;
+    color: #bbb;
+    padding: 2rem 1rem;
+    letter-spacing: 0.08em;
+  }
+
+  @media (max-width: 400px) {
+    .row2 { grid-template-columns: 1fr; }
+  }
+
+
+  /* Header search */
+  .header-tools { max-width: 720px; margin: 18px auto 0; display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .search-wrap { width: min(520px, 92vw); margin: 0 auto; }
+  .search-input { width: 100%; border: 0.5px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.08); color: var(--white); border-radius: 999px; padding: 12px 18px; text-align: center; letter-spacing: 0.08em; }
+  .search-input::placeholder { color: rgba(255,255,255,0.5); }
+  .search-input:focus { border-color: rgba(255,255,255,0.75); }
+  .search-hint { color: #aaa; font-size: 11px; letter-spacing: 0.08em; line-height: 1.5; }
+  .product-detail-view { display: none; animation: fadeUp 0.28s ease both; }
+  .product-detail-view.open { display: block; }
+  .back-home-btn { border: 0.5px solid var(--border); border-radius: 999px; background: #fff; color: var(--black); padding: 9px 16px; font-family: 'Noto Sans TC', sans-serif; font-size: 12px; cursor: pointer; margin-bottom: 16px; }
+  .product-detail-card { background: #fff; border: 0.5px solid var(--border); border-radius: 18px; padding: 22px; display: grid; grid-template-columns: minmax(260px, 0.9fr) minmax(280px, 1.1fr); gap: 26px; align-items: center; box-shadow: 0 10px 32px rgba(0,0,0,0.06); }
+  .product-detail-img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; background: #f5f5f3; border: 1px solid #e2e0da; padding: 12px; border-radius: 14px; }
+  .product-media { min-width: 0; }
+  .preview-thumbs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .preview-thumb {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    background: #f7f7f5;
+    border: 1px solid #e2e0da;
+    border-radius: 10px;
+    padding: 6px;
+    cursor: pointer;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .preview-thumb:hover {
+    transform: translateY(-3px) scale(1.06);
+    border-color: var(--black);
+    box-shadow:
+      0 0 0 2px #fff,
+      0 0 0 5px rgba(17,17,17,0.28),
+      0 0 0 10px rgba(17,17,17,0.07),
+      0 14px 30px rgba(0,0,0,0.18);
+    filter: contrast(1.08) brightness(1.03);
+  }
+  .preview-thumb.on {
+    border-color: var(--black);
+    box-shadow:
+      inset 0 0 0 1px var(--black),
+      0 0 0 2px #fff,
+      0 0 0 5px rgba(17,17,17,0.22);
+  }
+  .lightbox-thumbs {
+    padding: 0;
+    margin-top: 0;
+    grid-template-columns: 1fr;
+    align-self: start;
+  }
+  .lightbox-thumbs .preview-thumb { padding: 5px; border-radius: 9px; cursor: zoom-in; }
+  @media (max-width: 700px) {
+    .lightbox-inner { max-width: min(560px, 94vw); }
+    .lightbox-media { grid-template-columns: 1fr; }
+    .lightbox-thumbs { grid-template-columns: repeat(4, 1fr); }
+    .lightbox-main-img { max-height: calc(100vh - 280px); }
+  }
+  .style-card img { transition: transform 0.18s ease, opacity 0.18s ease; }
+  .style-card:hover img { transform: scale(1.025); }
+  .product-detail-content h2 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2rem, 4vw, 3.8rem); letter-spacing: 0.08em; line-height: 1; margin-bottom: 12px; }
+  .detail-code { font-size: 13px; color: var(--gray); letter-spacing: 0.16em; margin-bottom: 16px; }
+  .product-copy-block { border-top: 0.5px solid var(--border); border-bottom: 0.5px solid var(--border); padding: 16px 0; margin: 16px 0; }
+  .product-copy-block h3 { font-size: 18px; margin-bottom: 14px; }
+  .product-copy-block p { font-size: 14px; line-height: 1.9; color: #333; margin-bottom: 14px; }
+  .detail-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .detail-small-nav, .detail-select-btn { border: 0.5px solid var(--border); border-radius: 999px; padding: 10px 16px; font-family: 'Noto Sans TC', sans-serif; font-size: 13px; cursor: pointer; background: #fff; color: var(--black); }
+  .detail-select-btn { background: var(--black); color: #fff; border-color: var(--black); flex: 1; min-width: 170px; }
+  .detail-select-btn.selected-state { background: var(--light); color: var(--black); border-color: var(--border); }
+  @media (max-width: 820px) { .product-detail-card { grid-template-columns: 1fr; } }
+  .style-card { opacity: 0; transform: translateY(18px); }
+  .style-card.reveal-in { opacity: 1; transform: translateY(0); transition: opacity 0.42s ease, transform 0.42s ease, border-color 0.12s, box-shadow 0.12s; }
+  .style-card.reveal-in:hover { box-shadow: 0 10px 26px rgba(0,0,0,0.08); }
+  .select-product-btn { width: 100%; margin-top: 12px; border: 0.5px solid var(--black); border-radius: 999px; background: var(--black); color: #fff; font-family: 'Noto Sans TC', sans-serif; font-size: 13px; padding: 11px 12px; cursor: pointer; transition: opacity 0.12s, background 0.12s, color 0.12s; }
+  .select-product-btn:hover { opacity: 0.82; }
+  .select-product-btn.selected-state { background: var(--light); color: var(--black); border-color: var(--border); }
+  .side-title, .side-title-row .side-title { font-size: 18px; letter-spacing: 0.08em; }
+
+  /* Search empty state */
+  .not-found-view { display: none; animation: fadeUp 0.28s ease both; }
+  .not-found-view.open { display: block; }
+  .not-found-card {
+    background: #fff;
+    border: 0.5px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+    max-width: 720px;
+    margin: 0 auto;
+    text-align: center;
+    box-shadow: 0 10px 32px rgba(0,0,0,0.06);
+  }
+  .not-found-img {
+    width: min(360px, 100%);
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto 18px;
+    background: #f5f5f3;
+    border: 1px solid #e2e0da;
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .not-found-card h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.2rem, 6vw, 4rem);
+    letter-spacing: 0.08em;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .not-found-card p { color: var(--gray); font-size: 13px; line-height: 1.8; margin-bottom: 18px; }
+
+
+/* === FINAL SAFE LAYOUT FIX — DO NOT AFFECT SEARCH PAGE === */
+
+/* Lightbox frame */
+.lightbox-inner {
+  max-width: min(960px, 92vw) !important;
+  max-height: calc(100vh - 44px) !important;
+  overflow: hidden !important;
+}
+
+/* Lightbox: left main image and right thumbnails share same top/bottom */
+.lightbox-media {
+  --lb-gallery-h: min(560px, calc(100vh - 306px));
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 140px !important;
+  gap: 16px !important;
+  padding: 56px 72px 18px !important;
+  align-items: stretch !important;
+  background: #fff !important;
+  min-height: 0 !important;
+  flex: 0 0 auto !important;
+}
+
+/* Main preview area */
+.lightbox-main-img {
+  width: 100% !important;
+  height: var(--lb-gallery-h) !important;
+  max-height: var(--lb-gallery-h) !important;
+  aspect-ratio: auto !important;
+  object-fit: contain !important;
+  display: block !important;
+  background: #f7f7f5 !important;
+  border: 1px solid #e2e0da !important;
+  border-radius: 12px !important;
+  padding: 10px !important;
+  box-shadow: inset 0 0 0 10px #fff !important;
+}
+
+/* Only lightbox thumbnails become vertical and aligned */
+.lightbox-thumbs {
+  height: var(--lb-gallery-h) !important;
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-top: 0 !important;
+  align-self: stretch !important;
+}
+
+.lightbox-thumbs .preview-thumb {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+  object-fit: contain !important;
+  padding: 6px !important;
+  border-radius: 10px !important;
+}
+
+/* Search/detail page thumbnails must stay small and horizontal */
+.product-media .preview-thumbs,
+.product-detail-card .preview-thumbs,
+#detail-thumbs {
+  height: auto !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  grid-template-rows: none !important;
+  gap: 8px !important;
+  margin-top: 10px !important;
+}
+
+.product-media .preview-thumb,
+.product-detail-card .preview-thumb,
+#detail-thumbs .preview-thumb {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1 !important;
+  object-fit: contain !important;
+  padding: 6px !important;
+  border-radius: 10px !important;
+}
+
+/* Bottom area aligned with gallery left/right */
+.lightbox-info {
+  padding: 16px 72px 0 !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: space-between !important;
+  gap: 18px !important;
+}
+
+.lightbox-select-btn {
+  margin: 16px 72px 28px !important;
+  width: calc(100% - 144px) !important;
+  flex-shrink: 0 !important;
+}
+
+/* Lightbox title */
+.lb-title {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  line-height: 1.25;
+}
+.lb-series {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--black);
+}
+.lb-material {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--gray);
+}
+
+/* Mobile safe layout */
+@media (max-width: 760px) {
+  .lightbox-inner {
+    max-width: 94vw !important;
+  }
+  .lightbox-media {
+    --lb-gallery-h: min(420px, calc(100vh - 390px));
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+    padding: 48px 18px 12px !important;
+  }
+  .lightbox-main-img {
+    height: var(--lb-gallery-h) !important;
+  }
+  .lightbox-thumbs {
+    height: auto !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-rows: none !important;
+  }
+  .lightbox-thumbs .preview-thumb {
+    aspect-ratio: 1 / 1 !important;
+    height: auto !important;
+  }
+  .lightbox-info {
+    padding: 14px 18px 0 !important;
+  }
+  .lightbox-select-btn {
+    margin: 14px 18px calc(18px + env(safe-area-inset-bottom)) !important;
+    width: calc(100% - 36px) !important;
+  }
+  .lb-series { font-size: 15px; }
+  .lb-material { font-size: 12px; }
+}
+
+
+/* === Sticky shrinking header === */
+header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 900 !important;
+  transition:
+    padding 0.32s ease,
+    box-shadow 0.32s ease,
+    background 0.32s ease,
+    transform 0.32s ease;
+  will-change: padding, transform;
+}
+
+header h1 {
+  transition:
+    font-size 0.32s ease,
+    letter-spacing 0.32s ease,
+    margin-bottom 0.32s ease;
+}
+
+header p {
+  transition:
+    opacity 0.26s ease,
+    transform 0.26s ease,
+    max-height 0.26s ease,
+    margin 0.26s ease;
+}
+
+body.header-shrink header {
+  padding: 0.85rem 1rem 0.75rem !important;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.18);
+}
+
+body.header-shrink header h1 {
+  font-size: clamp(1.65rem, 5vw, 2.4rem) !important;
+  letter-spacing: 0.16em !important;
+  margin-bottom: 0 !important;
+}
+
+body.header-shrink header p {
+  opacity: 0;
+  transform: translateY(-6px);
+  max-height: 0;
+  overflow: hidden;
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  body.header-shrink header {
+    padding: 0.7rem 1rem 0.65rem !important;
+  }
+}
+
+
+/* === WORKING fixed shrink header === */
+header {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  z-index: 9999 !important;
+  transform: translateZ(0);
+  transition: padding 0.28s ease, box-shadow 0.28s ease, background 0.28s ease !important;
+}
+
+body {
+  padding-top: 150px !important;
+}
+
+header h1 {
+  transition: font-size 0.28s ease, letter-spacing 0.28s ease, margin 0.28s ease !important;
+}
+
+header p {
+  transition: opacity 0.22s ease, height 0.22s ease, transform 0.22s ease, margin 0.22s ease !important;
+}
+
+body.header-shrink {
+  padding-top: 82px !important;
+}
+
+body.header-shrink header {
+  padding: 0.42rem 1rem 0.38rem !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.18) !important;
+}
+
+body.header-shrink header h1 {
+  font-size: clamp(1.05rem, 3.6vw, 1.65rem) !important;
+  letter-spacing: 0.12em !important;
+  margin-bottom: 0 !important;
+  line-height: 1 !important;
+}
+
+body.header-shrink header p {
+  opacity: 0 !important;
+  height: 0 !important;
+  max-height: 0 !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  transform: translateY(-6px) !important;
+}
+
+@media (max-width: 760px) {
+  body { padding-top: 132px !important; }
+  body.header-shrink { padding-top: 68px !important; }
+  body.header-shrink header {
+    padding: 0.38rem 0.8rem 0.34rem !important;
+  }
+}
+
+
+/* === FINAL HEADER: smaller, breathing room, never blocks checkout === */
+header {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  z-index: 850 !important;
+  transform: translateY(0) translateZ(0);
+  transition:
+    padding 0.28s ease,
+    transform 0.28s ease,
+    opacity 0.22s ease,
+    box-shadow 0.28s ease !important;
+}
+
+body {
+  transition: padding-top 0.28s ease !important;
+  padding-top: 70px !important;
+}
+
+body.header-shrink {
+  padding-top: 58px !important;
+}
+
+body.header-shrink header {
+  padding: 0.35rem 1rem 0.25rem !important; /* top breathing space */
+  box-shadow: 0 6px 18px rgba(0,0,0,0.14) !important;
+}
+
+body.header-shrink header h1 {
+  font-size: clamp(0.92rem, 3vw, 1.32rem) !important;
+  letter-spacing: 0.11em !important;
+  line-height: 1 !important;
+  margin-bottom: 0 !important;
+}
+
+body.header-shrink header p {
+  opacity: 0 !important;
+  height: 0 !important;
+  max-height: 0 !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  transform: translateY(-4px) !important;
+}
+
+/* When item is selected / checkout side panel appears, header disappears completely */
+body.header-hidden,
+body.has-selection,
+body.checkout-active,
+body.split-mode {
+  padding-top: 0 !important;
+}
+
+body.header-hidden header,
+body.has-selection header,
+body.checkout-active header,
+body.split-mode header {
+  transform: translateY(-110%) translateZ(0) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* If the page uses layout classes instead of body classes */
+body:has(.layout.split),
+body:has(.page-shell.split),
+body:has(.checkout-panel:not([style*="display: none"])) {
+  padding-top: 0 !important;
+}
+
+body:has(.layout.split) header,
+body:has(.page-shell.split) header,
+body:has(.checkout-panel:not([style*="display: none"])) header {
+  transform: translateY(-110%) translateZ(0) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+@media (max-width: 760px) {
+  body { padding-top: 122px !important; }
+  body.header-shrink { padding-top: 52px !important; }
+  body.header-shrink header {
+    padding: 0.62rem 0.85rem 0.42rem !important;
+  }
+  body.header-shrink header h1 {
+    font-size: clamp(0.88rem, 4vw, 1.18rem) !important;
+  }
+}
+
+
+/* === CHECKOUT FLOW: 商品首頁 / 第二頁結帳 === */
+.checkout-view { display: none; max-width: 880px; margin: 0 auto; animation: fadeUp 0.28s ease both; }
+.checkout-view.open { display: block; }
+.checkout-heading { margin-bottom: 18px; }
+.checkout-heading .sec-label { margin-top: 0; }
+.checkout-heading h2 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2.2rem, 7vw, 4.6rem); letter-spacing: 0.08em; line-height: 1; margin-bottom: 8px; }
+.checkout-heading p { color: var(--gray); font-size: 13px; line-height: 1.8; }
+.checkout-card { display: block !important; position: static !important; }
+.checkout-card .side-card { padding: 1.5rem; }
+#form-view .order-layout, #form-view .order-left { display: block; }
+#form-view .order-left { width: 100%; }
+#form-view .style-grid, main.has-selected-items #form-view .style-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1200px) { #form-view .style-grid, main.has-selected-items #form-view .style-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { #form-view .style-grid, main.has-selected-items #form-view .style-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 460px) { #form-view .style-grid, main.has-selected-items #form-view .style-grid { grid-template-columns: 1fr; } }
+
+
+/* === CTA SIDE DECISION COPY === */
+.order-bar {
+  align-items: center;
+}
+.cta-decision-copy {
+  flex: 1.2;
+  max-width: 520px;
+  padding: 10px 14px;
+  border-left: 0.5px solid var(--border);
+  font-size: 12px;
+  line-height: 1.65;
+  color: #333;
+}
+.cta-decision-copy strong {
+  color: var(--black);
+  font-weight: 500;
+}
+.cta-decision-copy .cta-title {
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+.cta-decision-copy .cta-points {
+  color: var(--gray);
+  margin-top: 3px;
+}
+@media (max-width: 760px) {
+  .order-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .cta-decision-copy {
+    order: 1;
+    max-width: none;
+    width: 100%;
+    border-left: none;
+    border-top: 0.5px solid var(--border);
+    padding: 10px 0 0;
+  }
+  .order-bar .bar-total {
+    order: 0;
+  }
+  .order-bar .submit-btn {
+    order: 2;
+    max-width: none;
+    width: 100%;
+  }
+}
+
+</style>
+</head>
+<body>
+
+<header>
+  <h1>AlphaSheep</h1>
+  <p>Order Form</p>
+  <div class="header-tools">
+    <div class="search-wrap"><input id="product-search" class="search-input" type="search" placeholder="搜尋款式，例如 AS-01 / 01 / 款式 01" autocomplete="off"></div>
+    <div class="search-hint">輸入 AS-01～AS-30，可直接查看單款商品介紹。</div>
+  </div>
+</header>
+
+<main>
+  <div id="product-detail-view" class="product-detail-view">
+    <button class="back-home-btn" type="button" onclick="backToHome()">← 返回主頁</button>
+    <div class="product-detail-card">
+      <div class="product-media">
+        <img class="product-detail-img" id="detail-img" src="" alt="" onerror="imageFallback(this)">
+        <div class="preview-thumbs" id="detail-thumbs"></div>
+      </div>
+      <div class="product-detail-content">
+        <div class="detail-code" id="detail-code">AS-01</div>
+        <h2 id="detail-title">AS-系列 OVERSIZE TEE</h2>
+        <div class="product-copy-block">
+          <h3>AS-系列 OVERSIZE TEE</h3>
+          <p><strong>280G 重磅棉</strong><br>厚實、有份量，不是那種穿幾次就垮掉的布。</p>
+          <p><strong>落肩寬版剪裁</strong><br>不貼身、不迎合，輪廓就是你的態度。</p>
+          <p><strong>背面圖像設計</strong><br>不是裝飾，是立場。</p>
+          <p>給那些不想活得跟別人一樣的人。<br><strong>NOT FOR ALL.</strong></p>
+        </div>
+        <div class="detail-actions">
+          <button class="detail-small-nav" type="button" onclick="navigateDetail(-1)">← 上一款</button>
+          <button class="detail-select-btn" id="detail-select-btn" type="button" onclick="selectCurrentDetailProduct()">選擇此商品</button>
+          <button class="detail-small-nav" type="button" onclick="navigateDetail(1)">下一款 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="not-found-view" class="not-found-view">
+    <button class="back-home-btn" type="button" onclick="backToHome()">← 返回主頁</button>
+    <div class="not-found-card">
+      <img class="not-found-img" src="image/Nothing found.jpg" alt="查無此項" onerror="imageFallback(this)">
+      <h2>NOTHING FOUND</h2>
+      <p>查無此項。請確認款式編號是否為 AS-01～AS-30。</p>
+      <button class="detail-select-btn" type="button" onclick="backToHome()">返回主頁</button>
+    </div>
+  </div>
+
+  <div id="form-view">
+    <div class="order-layout">
+      <div class="order-left">
+
+    <p class="sec-label">商品資訊</p>
+    <div class="card">
+      <div class="field">
+        <label>款式選擇 *（請按「選擇此商品」加入訂單，點圖可放大預覽）</label>
+        <div class="style-grid" id="style-scroll">
+          <!-- 分頁動態產生款式 -->
+        </div>
+        <div class="style-pager" id="style-pager">
+          <button type="button" id="page-prev" onclick="changeStylePage(-1)">上一頁</button>
+          <span id="page-info">1 / 5</span>
+          <button type="button" id="page-next" onclick="changeStylePage(1)">下一頁</button>
+        </div>
+        <div class="selected-tags" id="selected-tags"></div>
+        <div class="err" id="e-style">請至少選擇一款</div>
+      </div>
+
+      <!-- 閱讀區：讓客人看懂計算規則 -->
+      <div class="price-read-box">
+        <div class="read-title">價格與數量說明</div>
+        <p>每款單價：<strong>NT$4,800</strong></p>
+        <p>每一款都可以<strong>分開選尺寸與數量</strong>。</p>
+        <p>例如：款式 01 可選 L × 1，款式 02 可選 XL × 2，總金額會自動加總。</p>
+      </div>
+
+    </div>
+
+    <p class="sec-label">備註</p>
+    <div class="card">
+      <textarea id="f-note" rows="3" placeholder="如有特殊需求、顏色偏好或其他說明請填寫..."></textarea>
+    </div>
+
+
+      </div><!-- /order-left -->
+
+
+    </div><!-- /order-layout -->
+
+  </div><!-- /form-view -->
+
+
+  <div id="checkout-view" class="checkout-view">
+    <button class="back-home-btn" type="button" onclick="backToProducts()">← 返回商品頁</button>
+    <!--<div class="checkout-heading">
+      <div class="sec-label">Checkout</div>
+      <h2>確認訂單</h2>
+      <p>請確認尺寸、數量、付款資訊與收件人資訊後，再送出訂單。</p>
+    </div>-->
+    <div class="checkout-heading checkout-flex">
+
+      <div class="checkout-left">
+        <div class="sec-label">Checkout</div>
+        <h2>確認訂單</h2>
+        <p>請確認尺寸、數量、付款資訊與收件人資訊後，再送出訂單。</p>
+      </div>
+    
+      <div class="checkout-right">
+        <p class="checkout-copy">
+          ✔ 不被多數定義，保持清醒是少數人的選擇<br>
+          ✔ 不接受普通，因為價值從來不是平均出來的<br>
+          ✔ 選擇你的立場，讓存在變得有方向<br>
+          ✔ 決定你的重量，讓每一次出現都有意義<br>
+          ✔ 別再模糊，清晰才會留下痕跡<br>
+        </p>
+      </div>
+    
+    </div>
+
+
+      <section class="checkout-card" id="order-side">
+        <div class="side-card">
+<div class="side-section">
+          <div class="side-title-row">
+            <div class="side-title">訂單明細</div>
+            <button class="clear-all-btn" type="button" onclick="clearAllStyles()" aria-label="清空所有已選款式" title="清空所有已選款式">×</button>
+          </div>
+          <div class="side-note">每一款都可以分開選尺寸與數量。請確認後再送出訂單。</div>
+          <div class="detail-table-wrap">
+            <table class="detail-table side-table">
+              <thead>
+                <tr>
+                  <th>款式</th>
+                  <th>尺寸</th>
+                  <th class="num">數量</th>
+                  <th class="num">小計</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="detail-body">
+                <tr><td colspan="5" class="empty-detail">尚未選擇款式</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="size-warn" id="e-item-size">請確認每一款都已選擇尺寸</div>
+          <div class="coupon-box" id="coupon-box">
+            <label>輸入優惠碼（5/1–5/3 有效）</label>
+            <div class="coupon-row">
+              <input id="coupon-code" type="text" placeholder="請輸入優惠碼" oninput="applyCoupon()">
+              <button type="button" onclick="applyCoupon()">套用</button>
+            </div>
+            <div id="coupon-msg" class="coupon-msg"></div>
+          </div>
+
+          <div class="calc-summary">
+            <div class="summary-row">
+              <span class="summary-label">總款數</span>
+              <span class="summary-val" id="summary-style-count">0 款</span>
+            </div>
+            <div class="summary-row">
+              <span class="summary-label">總件數</span>
+              <span class="summary-val" id="summary-total-qty">0 件</span>
+            </div>
+            <div class="summary-row summary-total">
+              <span class="summary-label">總金額</span>
+              <span class="summary-val" id="total-display">NT$0</span>
+            </div>
+          </div>
+          </div>
+
+          <div class="side-section">
+            <div class="side-title">付款欄位</div>
+            <div class="pay-info-box">
+              <div class="pay-bank-row">
+                <span class="pay-bank-label">銀行</span>
+                <span class="pay-bank-val">國泰世華銀行（013）</span>
+              </div>
+              <div class="pay-bank-row">
+                <span class="pay-bank-label">方式</span>
+                <span class="pay-bank-val">ATM 轉帳 / 網路銀行 / 臨櫃匯款</span>
+              </div>
+              <div class="pay-acct-row">
+                <span class="pay-acct-num" id="acct-num">102506259069</span>
+                <button class="copy-btn" id="copy-btn" onclick="copyAcct()">複製帳號</button>
+              </div>
+              <p class="pay-note">
+                完成轉帳後，請於下方填入<strong>匯款後五碼</strong>，方便我們對帳確認。<br>
+                付款期限：訂單送出後 <strong>3 天內</strong>完成匯款。
+              </p>
+              <div class="last5-wrap">
+                <label>匯款後五碼 *</label>
+                <input class="last5-input" id="f-last5" type="text" inputmode="numeric" pattern="\d{5}" maxlength="5" placeholder="_ _ _ _ _">
+                <div class="err" id="e-last5">請填寫 5 位數字的匯款後五碼</div>
+              </div>
+            </div>
+          </div>
+
+          
+          <div class="side-section side-section-last recipient-section">
+            <div class="side-title">收件人資訊</div>
+            <div class="side-inner-card">
+              <div class="row2">
+                <div class="field">
+                  <label>姓名 *</label>
+                  <input id="f-name" type="text" placeholder="王小明">
+                  <div class="err" id="e-name">請填寫姓名</div>
+                </div>
+                <div class="field">
+                  <label>電話 * ⭐️</label>
+                  <input id="f-phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="0912345678">
+                  <div class="err" id="e-phone">請填寫正確電話，例如 0912345678</div>
+                </div>
+              </div>
+              <div class="field">
+                <label>地址 *</label>
+                <input id="f-addr" type="text" placeholder="縣市 / 區 / 路 / 號 / 樓">
+                <div class="err" id="e-addr">請填寫地址</div>
+              </div>
+              <div class="field">
+                <label>Email（選填，用於訂單聯絡與新品通知）</label>
+                <input id="f-email" type="email" placeholder="name@example.com">
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+  </div>
+
+
+  <div id="success-view">
+    <div class="check-wrap">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2e7d32" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </div>
+    <h2>訂單已送出！</h2>
+    <p id="success-msg">感謝您的訂購。<br>我們會盡快與您聯繫確認細節。</p>
+  </div>
+</main>
+
+<!-- 底部固定總計 + 送出按鈕 -->
+<div class="order-bar" id="order-bar">
+  <div class="bar-total">
+    <span class="bar-label">總計</span>
+    <span class="bar-amount" id="bar-total-display">NT$0</span>
+  </div>
+  
+  <div class="cta-decision-copy">
+    <div class="cta-title">你不用看30款</div>
+    <div>你只需要知道一件事：<strong>你是不是不想被當成普通人。</strong></div>
+    <div class="cta-points">✔ 280G 重磅布料　✔ 寬版落肩剪裁　✔ 每款限量30件</div>
+    <div><strong>賣完不一定補。</strong></div>
+  </div>
+<button class="submit-btn" id="submit-btn" onclick="goToCheckout()">確認送出訂單</button>
+</div>
+
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <div class="lightbox-inner" id="lb-inner">
+    <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+    <button class="lightbox-nav prev" type="button" onclick="navigateLightbox(event, -1)">‹</button>
+    <button class="lightbox-nav next" type="button" onclick="navigateLightbox(event, 1)">›</button>
+    <div class="lightbox-media">
+      <img id="lb-img" class="lightbox-main-img" src="" alt="" onerror="imageFallback(this)">
+      <div class="preview-thumbs lightbox-thumbs" id="lb-thumbs"></div>
+    </div>
+    <div class="lightbox-info">
+      <span class="lb-name" id="lb-name"></span>
+      <span class="lb-price">NT$4,800</span>
+    </div>
+    <button class="lightbox-select-btn" id="lb-select-btn" onclick="toggleFromLightbox()">選擇此款</button>
+  </div>
+</div>
+
+<script>
+  // ── 設定區 ──────────────────────────────────────────
+  const FORMSPREE_ID = "mbdqnqoe";
+  const GSHEET_URL   = "https://script.google.com/macros/s/AKfycbyhVLQPFm7BfvwctwbsEQF2gKA96CWGAJ4YsjOawKehw7tZHLyRzeplHcZ9C3tCZU0XXg/exec";
+  const UNIT_PRICE   = 4800;
+  // ────────────────────────────────────────────────────
+
+  const NOT_FOUND_IMG = 'image/Nothing found.JPG';
+  const NOT_FOUND_IMG_ALT = 'image/Nothing found.jpg';
+
+  function sectionImg(code, index) {
+    return `image section/${code}/${index}.JPG`;
+  }
+
+  const STYLES = Array.from({ length: 30 }, (_, i) => {
+    const n = String(i + 1).padStart(2, '0');
+    const code = `AS-${n}`;
+    return {
+      val: code,
+      code,
+      img: `image/${n}.png`,
+      hoverImg: sectionImg(code, 1),
+      gallery: [1, 2, 3, 4].map(x => sectionImg(code, x)),
+      name: code
+    };
+  });
+
+  // 已選商品：Map<款式, { size, qty }>
+  const selectedStyles = new Map();
+  let lbCurrentVal = null;
+  let currentPage = 1;
+  let detailIndex = 0;
+  const ITEMS_PER_PAGE = 8;
+
+  // 分頁動態產生款式卡片
+  const grid = document.getElementById('style-scroll');
+  const cardRevealObserver = 'IntersectionObserver' in window
+    ? new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('reveal-in');
+            cardRevealObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.18 })
+    : null;
+
+  function imageFallback(img) {
+    if (!img) return;
+    if (img.dataset.fallbackStage === 'lower') {
+      img.dataset.fallbackStage = 'upper';
+      img.src = NOT_FOUND_IMG_ALT;
+      return;
+    }
+    if (img.dataset.fallbackStage === 'upper') return;
+    img.dataset.fallbackStage = 'lower';
+    img.src = NOT_FOUND_IMG;
+  }
+
+  function setPreviewImage(imgId, src, alt) {
+    const img = document.getElementById(imgId);
+    if (!img) return;
+    img.dataset.fallbackStage = '';
+    img.src = src;
+    img.alt = alt || '';
+  }
+
+  function getOriginalMainImage(val) {
+    // 放大預覽的大圖固定只使用原本 image 資料夾的主圖。
+    // 不讀 image section，也不會被右側小圖切換。
+    const match = String(val || '').match(/(\d{1,2})/);
+    if (!match) return '';
+    const n = String(Number(match[1])).padStart(2, '0');
+    return `image/${n}.png`;
+  }
+
+  function renderPreviewThumbs(containerId, item, targetImgId = '', activeIndex = -1) {
+    const container = document.getElementById(containerId);
+    if (!container || !item) return;
+
+    // 維持原本架構：小圖區只顯示 image section 的 1.JPG～4.JPG，不額外新增主圖縮圖。
+    // 主圖預設仍是 image/01.png～30.png。點小圖時，主圖區才切換成該小圖。
+    // 再點一次同一張小圖，主圖會切回原本 image 主圖。
+    const mainSrc = item.img || getOriginalMainImage(item.val);
+    container.dataset.mainSrc = mainSrc;
+    container.dataset.activeIndex = String(activeIndex);
+
+    const thumbs = item.gallery.map((src, idx) => ({
+      src,
+      alt: `${item.code} preview ${idx + 1}`,
+      label: String(idx + 1)
+    }));
+
+    container.innerHTML = thumbs.map((thumb, idx) => `
+      <img class="preview-thumb ${idx === activeIndex ? 'on' : ''}"
+           src="${thumb.src}"
+           alt="${thumb.alt}"
+           title="${thumb.label}"
+           loading="lazy"
+           data-original-src="${thumb.src}"
+           onclick="selectPreviewThumb('${containerId}', '${targetImgId}', this, '${item.name}', ${idx})"
+           onerror="imageFallback(this)">
+    `).join('');
+  }
+
+  function selectPreviewThumb(containerId, targetImgId, thumbEl, alt, index) {
+    // 點擊小圖＝主圖與該小圖「交換位置」。
+    // 不是單純把主圖換掉，所以原本主圖會跑到被點擊的小圖格，之後可再點回來。
+    const container = document.getElementById(containerId);
+    const mainImg = targetImgId ? document.getElementById(targetImgId) : null;
+    if (!container || !mainImg || !thumbEl) return;
+
+    const mainCurrentSrc = mainImg.getAttribute('src') || mainImg.src;
+    const thumbCurrentSrc = thumbEl.getAttribute('src') || thumbEl.src;
+
+    // 先把小圖放到主圖區
+    setPreviewImage(targetImgId, thumbCurrentSrc, alt);
+
+    // 再把原本主圖放回剛剛被點的小圖位置，形成真正交換
+    thumbEl.dataset.fallbackStage = '';
+    thumbEl.setAttribute('src', mainCurrentSrc);
+    thumbEl.setAttribute('alt', alt || 'preview image');
+
+    container.dataset.activeIndex = String(index);
+    container.querySelectorAll('.preview-thumb').forEach((thumb, idx) => thumb.classList.toggle('on', idx === index));
+  }
+
+  function swapCardPreview(img, hoverSrc) {
+    if (!img || !hoverSrc) return;
+    if (!img.dataset.mainSrc) img.dataset.mainSrc = img.src;
+    img.dataset.fallbackStage = '';
+    img.src = hoverSrc;
+  }
+
+  function restoreCardImage(img) {
+    if (!img || !img.dataset.mainSrc) return;
+    img.dataset.fallbackStage = '';
+    img.src = img.dataset.mainSrc;
+  }
+
+  function renderStyleGrid() {
+    const totalPages = Math.ceil(STYLES.length / ITEMS_PER_PAGE);
+    currentPage = Math.min(Math.max(currentPage, 1), totalPages);
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    const pageItems = STYLES.slice(start, start + ITEMS_PER_PAGE);
+
+    grid.innerHTML = '';
+    pageItems.forEach(s => {
+      const div = document.createElement('div');
+      div.className = 'style-card';
+      if (selectedStyles.has(s.val)) div.classList.add('on');
+      div.dataset.val = s.val;
+      div.dataset.img = s.img;
+      div.innerHTML = `
+        <img src="${s.img}" data-main-src="${s.img}" alt="${s.name}" loading="lazy" onmouseenter="swapCardPreview(this, '${s.hoverImg}')" onmouseleave="restoreCardImage(this)" onerror="imageFallback(this)">
+        <button class="preview-btn" type="button" onclick="openLightbox(event,'${s.val}')">放大預覽</button>
+        <div class="style-card-info">
+          <div class="sname">${s.name}</div>
+          <div class="sprice">NT$${UNIT_PRICE.toLocaleString()}</div>
+          <button class="select-product-btn ${selectedStyles.has(s.val) ? 'selected-state' : ''}" type="button" onclick="selectProductFromCard(event,'${s.val}')">${selectedStyles.has(s.val) ? '✓ 已選擇（點擊取消）' : '選擇此商品'}</button>
+        </div>`;
+      div.onclick = (e) => {
+        if (e.target.closest('button')) return;
+        openLightbox(e, s.val);
+      };
+      grid.appendChild(div);
+      if (cardRevealObserver) cardRevealObserver.observe(div);
+      else div.classList.add('reveal-in');
+    });
+
+    document.getElementById('page-info').textContent = `${currentPage} / ${totalPages}`;
+    document.getElementById('page-prev').disabled = currentPage === 1;
+    document.getElementById('page-next').disabled = currentPage === totalPages;
+  }
+
+  function changeStylePage(delta) {
+    currentPage += delta;
+    renderStyleGrid();
+    document.getElementById('style-scroll').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  renderStyleGrid();
+
+  function selectProductFromCard(e, val) {
+    if (e) e.stopPropagation();
+    const card = grid.querySelector('[data-val="' + val + '"]');
+    toggleStyle(val, card);
+    renderStyleGrid();
+  }
+
+  function toggleStyle(val, el) {
+    if (selectedStyles.has(val)) {
+      selectedStyles.delete(val);
+      if (el) el.classList.remove('on');
+    } else {
+      selectedStyles.set(val, { size: '', qty: 1 });
+      if (el) el.classList.add('on');
+    }
+    renderTags();
+    updateTotal();
+    updateLightboxButton();
+    updateDetailSelectButton();
+    if (selectedStyles.size > 0) document.getElementById('e-style').style.display = 'none';
+  }
+
+  function renderTags() {
+    const container = document.getElementById('selected-tags');
+    container.innerHTML = '';
+    selectedStyles.forEach((item, val) => {
+      const tag = document.createElement('div');
+      tag.className = 'sel-tag';
+      tag.innerHTML = `${val} <button type="button" onclick="removeStyle('${val}')">×</button>`;
+      container.appendChild(tag);
+    });
+  }
+
+  function removeStyle(val) {
+    selectedStyles.delete(val);
+    const card = grid.querySelector(`[data-val="${val}"]`);
+    if (card) card.classList.remove('on');
+    renderTags();
+    updateTotal();
+    updateLightboxButton();
+    updateDetailSelectButton();
+    renderStyleGrid();
+  }
+
+  function clearAllStyles() {
+    selectedStyles.clear();
+    renderStyleGrid();
+    renderTags();
+    updateTotal();
+    updateLightboxButton();
+    updateDetailSelectButton();
+    document.getElementById('e-item-size').classList.remove('show');
+    showErr('e-style', false);
+  }
+
+  function normalizeSearchText(text) {
+    return text.trim().toUpperCase().replace(/\s+/g, '');
+  }
+
+  function extractSearchNumber(text) {
+    const q = normalizeSearchText(text);
+    if (!q) return null;
+
+    // 支援：1、01、AS1、AS-1、AS01、AS-01、款式1、款式01
+    let m = q.match(/^AS-?(\d{1,2})$/);
+    if (!m) m = q.match(/^(\d{1,2})$/);
+    if (!m) m = q.match(/^款式0?(\d{1,2})$/);
+    if (!m) return null;
+
+    const n = Number(m[1]);
+    if (!Number.isInteger(n) || n < 1 || n > STYLES.length) return -1;
+    return n;
+  }
+
+  function isSearchPartial(text) {
+    const q = normalizeSearchText(text);
+    return q === '' || q === 'A' || q === 'AS' || q === 'AS-' || q === '款' || q === '款式';
+  }
+
+  function findStyleIndexFromSearch(text) {
+    const n = extractSearchNumber(text);
+    if (n === null || n === -1) return -1;
+    return n - 1;
+  }
+  function showProductDetail(index) {
+    if (index < 0 || index >= STYLES.length) return;
+    detailIndex = index;
+    const item = STYLES[detailIndex];
+    setPreviewImage('detail-img', item.img, item.name);
+    renderPreviewThumbs('detail-thumbs', item, 'detail-img', -1);
+    document.getElementById('detail-code').textContent = item.code;
+    document.getElementById('detail-title').textContent = item.code + ' OVERSIZE TEE';
+    document.getElementById('not-found-view').classList.remove('open');
+    document.getElementById('product-detail-view').classList.add('open');
+    document.getElementById('form-view').style.display = 'none';
+    updateDetailSelectButton();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function backToHome() {
+    document.getElementById('product-detail-view').classList.remove('open');
+    document.getElementById('not-found-view').classList.remove('open');
+    document.getElementById('form-view').style.display = '';
+    document.getElementById('product-search').value = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function navigateDetail(delta) { showProductDetail((detailIndex + delta + STYLES.length) % STYLES.length); }
+  function updateDetailSelectButton() {
+    const btn = document.getElementById('detail-select-btn');
+    const item = STYLES[detailIndex];
+    if (!btn || !item) return;
+    if (selectedStyles.has(item.val)) { btn.textContent = '✓ 已選擇（點擊取消）'; btn.classList.add('selected-state'); }
+    else { btn.textContent = '選擇此商品'; btn.classList.remove('selected-state'); }
+  }
+  function selectCurrentDetailProduct() {
+    const item = STYLES[detailIndex];
+    if (!item) return;
+    toggleStyle(item.val, grid.querySelector('[data-val="' + item.val + '"]'));
+    renderStyleGrid();
+    updateDetailSelectButton();
+  }
+  function showNotFound() {
+    document.getElementById('product-detail-view').classList.remove('open');
+    document.getElementById('not-found-view').classList.add('open');
+    document.getElementById('form-view').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.getElementById('product-search').addEventListener('input', e => {
+    const value = e.target.value;
+    const idx = findStyleIndexFromSearch(value);
+    if (idx >= 0) {
+      showProductDetail(idx);
+      return;
+    }
+    if (isSearchPartial(value)) return;
+    showNotFound();
+  });
+
+
+  function styleNumberFromVal(val) {
+    const raw = String(val || '');
+    const m = raw.match(/(\d{1,2})/);
+    return m ? m[1].padStart(2, '0') : '01';
+  }
+
+  function formatLightboxTitle(val) {
+    const n = styleNumberFromVal(val);
+    return `<span class="lb-title"><span class="lb-series">AS-${n}　OVERSIZE TEE</span><span class="lb-material">280G 重磅棉</span></span>`;
+  }
+
+  function showLightboxVal(val) {
+    const s = STYLES.find(x => x.val === val);
+    if (!s) return;
+    lbCurrentVal = val;
+
+    // 最大張預覽圖固定使用原本主圖：image/01.png～image/30.png。
+    // 不使用 image section/AS-xx/1.JPG～4.JPG。
+    setPreviewImage('lb-img', getOriginalMainImage(val), s.name);
+
+    // 右側小圖才使用 image section/AS-xx/1.JPG～4.JPG。
+    renderPreviewThumbs('lb-thumbs', s, 'lb-img', -1);
+    document.getElementById('lb-name').innerHTML = formatLightboxTitle(val);
+    updateLightboxButton();
+  }
+
+  function openLightbox(e, val) {
+    e.stopPropagation();
+    showLightboxVal(val);
+    document.getElementById('lightbox').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function navigateLightbox(e, delta) {
+    if (e) e.stopPropagation();
+    const idx = STYLES.findIndex(x => x.val === lbCurrentVal);
+    if (idx < 0) return;
+    const nextIndex = (idx + delta + STYLES.length) % STYLES.length;
+    showLightboxVal(STYLES[nextIndex].val);
+  }
+
+  function updateLightboxButton() {
+    const btn = document.getElementById('lb-select-btn');
+    if (!btn || !lbCurrentVal) return;
+    if (selectedStyles.has(lbCurrentVal)) {
+      btn.textContent = '✓ 已選擇（點擊取消）';
+      btn.classList.add('selected-state');
+    } else {
+      btn.textContent = '選擇此商品';
+      btn.classList.remove('selected-state');
+    }
+  }
+
+  function closeLightbox(e) {
+    if (e && e.target !== document.getElementById('lightbox') && !e.target.closest('.lightbox-close')) return;
+    document.getElementById('lightbox').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function toggleFromLightbox() {
+    if (!lbCurrentVal) return;
+    const card = grid.querySelector(`[data-val="${lbCurrentVal}"]`);
+    toggleStyle(lbCurrentVal, card);
+    renderStyleGrid();
+    updateLightboxButton();
+  }
+
+  document.addEventListener('keydown', e => {
+    const isLightboxOpen = document.getElementById('lightbox').classList.contains('open');
+    if (e.key === 'Escape') {
+      document.getElementById('lightbox').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+    if (isLightboxOpen && e.key === 'ArrowLeft') navigateLightbox(e, -1);
+    if (isLightboxOpen && e.key === 'ArrowRight') navigateLightbox(e, 1);
+  });
+
+  function copyAcct() {
+    navigator.clipboard.writeText('102506259069').then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = '已複製！';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = '複製帳號'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  function money(n) { return `NT$${n.toLocaleString()}`; }
+
+  function setItemSize(val, size) {
+    const item = selectedStyles.get(val);
+    if (!item) return;
+    item.size = size;
+    selectedStyles.set(val, item);
+    document.getElementById('e-item-size').classList.remove('show');
+    updateTotal();
+  }
+
+  function chgItemQty(val, d) {
+    const item = selectedStyles.get(val);
+    if (!item) return;
+    item.qty = Math.max(1, item.qty + d);
+    selectedStyles.set(val, item);
+    updateTotal();
+  }
+
+  function renderOrderBreakdown() {
+    const tbody = document.getElementById('detail-body');
+    const entries = [...selectedStyles.entries()];
+    // 首頁不顯示右側結帳欄；訂單明細只在 checkout-view 內更新。
+
+    if (entries.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-detail">尚未選擇款式</td></tr>';
+    } else {
+      tbody.innerHTML = entries.map(([val, item]) => {
+        const subtotal = UNIT_PRICE * item.qty;
+        return `
+          <tr>
+            <td class="detail-style-cell">${val}<br><span style="color:var(--gray);font-size:11px">${money(UNIT_PRICE)} / 件</span></td>
+            <td>
+              <select class="detail-size-select" onchange="setItemSize('${val}', this.value)">
+                <option value="" ${item.size === '' ? 'selected' : ''}>選尺寸</option>
+                <option value="S" ${item.size === 'S' ? 'selected' : ''}>S</option>
+                <option value="M" ${item.size === 'M' ? 'selected' : ''}>M</option>
+                <option value="L" ${item.size === 'L' ? 'selected' : ''}>L</option>
+                <option value="XL" ${item.size === 'XL' ? 'selected' : ''}>XL</option>
+                <option value="2L" ${item.size === '2L' ? 'selected' : ''}>2L</option>
+              </select>
+            </td>
+            <td class="num"><span class="mini-qty"><button type="button" onclick="chgItemQty('${val}', -1)">−</button><span>${item.qty}</span><button type="button" onclick="chgItemQty('${val}', 1)">+</button></span></td>
+            <td class="num">${money(subtotal)}</td>
+            <td class="num"><button class="remove-line" type="button" onclick="removeStyle('${val}')">×</button></td>
+          </tr>`;
+      }).join('');
+    }
+
+    const count = entries.length;
+    const totalQty = entries.reduce((sum, [, item]) => sum + item.qty, 0);
+    const total = UNIT_PRICE * totalQty;
+    document.getElementById('summary-style-count').textContent = `${count} 款`;
+    document.getElementById('summary-total-qty').textContent = `${totalQty} 件`;
+    document.getElementById('total-display').textContent = money(total);
+    document.getElementById('bar-total-display').textContent = money(total);
+  }
+
+  function updateTotal() { renderOrderBreakdown(); }
+
+  function showErr(id, show) { document.getElementById(id).style.display = show ? 'block' : 'none'; }
+  function onlyDigits(value, maxLength) { return value.replace(/\D/g, '').slice(0, maxLength); }
+  function generateOrderNo() {
+    const d = new Date();
+    const ymd = d.toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei' }).replace(/\//g, '').padStart(8, '0');
+    const random = Math.floor(Math.random() * 9000 + 1000);
+    return `AS${ymd}${random}`;
+  }
+  function validatePhone(phone) { return /^09\d{8}$/.test(phone); }
+  function validateLast5(last5) { return /^\d{5}$/.test(last5); }
+
+  document.getElementById('f-phone').addEventListener('input', e => { e.target.value = onlyDigits(e.target.value, 10); });
+  document.getElementById('f-last5').addEventListener('input', e => { e.target.value = onlyDigits(e.target.value, 5); });
+
+
+  function goToCheckout() {
+  if (selectedStyles.size === 0) {
+    showErr('e-style', true);
+    document.getElementById('style-scroll').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
+  showErr('e-style', false);
+  renderOrderBreakdown();
+
+  document.getElementById('form-view').style.display = 'none';
+  document.getElementById('product-detail-view').classList.remove('open');
+  document.getElementById('not-found-view').classList.remove('open');
+
+  const checkout = document.getElementById('checkout-view');
+  checkout.style.display = 'block';
+  checkout.classList.add('open');
+
+  const btn = document.getElementById('submit-btn');
+  btn.textContent = '送出訂單';
+  btn.setAttribute('onclick', 'submitOrder()');
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function backToProducts() {
+  const checkout = document.getElementById('checkout-view');
+  checkout.classList.remove('open');
+  checkout.style.display = 'none';
+
+  document.getElementById('form-view').style.display = 'block';
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = false;
+  btn.textContent = '確認送出訂單';
+  btn.setAttribute('onclick', 'goToCheckout()');
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+  async function submitOrder() {
+    const name  = document.getElementById('f-name').value.trim();
+    const phone = document.getElementById('f-phone').value.trim();
+    const addr  = document.getElementById('f-addr').value.trim();
+    const last5 = document.getElementById('f-last5').value.trim();
+    const selectedEntries = [...selectedStyles.entries()];
+    const allItemsHaveSize = selectedEntries.every(([, item]) => item.size);
+
+    let ok = true;
+    if (!name)                     { showErr('e-name', true);  ok = false; } else showErr('e-name', false);
+    if (!validatePhone(phone))     { showErr('e-phone', true); ok = false; } else showErr('e-phone', false);
+    if (selectedStyles.size === 0) { showErr('e-style', true); ok = false; } else showErr('e-style', false);
+    if (!allItemsHaveSize)         { document.getElementById('e-item-size').classList.add('show'); ok = false; } else document.getElementById('e-item-size').classList.remove('show');
+    if (!addr)                     { showErr('e-addr', true);  ok = false; } else showErr('e-addr', false);
+    if (!validateLast5(last5))     { showErr('e-last5', true); ok = false; } else showErr('e-last5', false);
+    if (!ok) {
+      document.getElementById('checkout-view').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = true;
+    btn.textContent = '送出中...';
+
+    const email   = document.getElementById('f-email').value.trim();
+    const note    = document.getElementById('f-note').value.trim();
+    const ts      = new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' });
+    const totalQty = selectedEntries.reduce((sum, [, item]) => sum + item.qty, 0);
+    const originalTotal = UNIT_PRICE * totalQty;
+    const couponState = window.getAlphaCouponState ? window.getAlphaCouponState(originalTotal) : { applied: false, code: '', discount: 0, finalTotal: originalTotal };
+    const total = couponState.finalTotal;
+    const discount = couponState.discount;
+    const couponCodeUsed = couponState.applied ? couponState.code : '';
+    const orderNo = generateOrderNo();
+
+    const orderDetails = selectedEntries.map(([val, item]) => ({
+      style: val,
+      size: item.size,
+      unitPrice: UNIT_PRICE,
+      qty: Number(item.qty || 1),
+      subtotal: UNIT_PRICE * Number(item.qty || 1)
+    }));
+
+    const styleList = orderDetails.map(item => item.style).join('、');
+    const sizeList = orderDetails.map(item => `${item.style}:${item.size}`).join('、');
+    const qtyList = orderDetails.map(item => `${item.style}:${item.qty}`).join('、');
+    const orderDetailsText = orderDetails
+      .map((item, i) => `${i + 1}. ${item.style}｜尺寸 ${item.size}｜數量 ${item.qty} 件｜單價 NT${item.unitPrice.toLocaleString()}｜小計 NT${item.subtotal.toLocaleString()}`)
+      .join('\n');
+
+    // 給 Google Sheet 使用：每一款拆成獨立欄位，避免只看到款式、看不到尺寸。
+    const itemColumns = {};
+    orderDetails.forEach((item, index) => {
+      const n = index + 1;
+      itemColumns[`item_${n}_style`] = item.style;
+      itemColumns[`item_${n}_size`] = item.size;
+      itemColumns[`item_${n}_qty`] = item.qty;
+      itemColumns[`item_${n}_subtotal`] = item.subtotal;
+      itemColumns[`商品${n}款式`] = item.style;
+      itemColumns[`商品${n}尺寸`] = item.size;
+      itemColumns[`商品${n}數量`] = item.qty;
+      itemColumns[`商品${n}小計`] = item.subtotal;
+    });
+
+    const message =
+`【AlphaSheep 新訂單】
+
+訂單編號：${orderNo}
+送出時間：${ts}
+
+【收件人資訊】
+姓名：${name}
+電話：${phone}
+Email：${email || '未填'}
+地址：${addr}
+
+【商品明細】
+${orderDetailsText}
+
+款式數量：${selectedStyles.size} 款
+總件數：${totalQty} 件
+單價：NT$${UNIT_PRICE.toLocaleString()}
+原價：NT$${originalTotal.toLocaleString()}
+優惠碼：${couponCodeUsed || '未使用'}
+優惠折扣：-NT$${discount.toLocaleString()}
+總金額：NT$${total.toLocaleString()}
+
+【付款資訊】
+付款方式：ATM轉帳 / 匯款
+匯款後五碼：${last5}
+
+【備註】
+${note || '無'}`;
+
+    const payload = {
+      order_no: orderNo,
+      submitted_at: ts,
+      name: name,
+      phone: phone,
+      email: email,
+      address: addr,
+      styles: styleList,
+      sizes: sizeList,
+      quantities: qtyList,
+      items: orderDetails,
+      order_items: orderDetailsText,
+      order_items_json: JSON.stringify(orderDetails),
+      style_count: selectedStyles.size,
+      total_qty: totalQty,
+      unit_price: UNIT_PRICE,
+      original_total: originalTotal,
+      coupon_code: couponCodeUsed,
+      coupon_discount: discount,
+      total_amount: total,
+      payment_method: 'ATM轉帳/匯款',
+      transfer_last5: last5,
+      last5: last5,
+      note: note,
+      message: message,
+
+      // 中文欄位保留給 Google Sheet / 備份使用
+      訂單編號: orderNo,
+      時間: ts,
+      姓名: name,
+      電話: phone,
+      手機: phone,
+      Email: email,
+      地址: addr,
+      款式: orderDetails.map(item => item.style).join('\n'),
+      尺寸: orderDetails.map(item => item.size).join('\n'),
+      數量: orderDetails.map(item => item.qty + '件').join('\n'),
+      款式對應尺寸: orderDetails.map(item => item.style + ' / ' + item.size).join('\n'),
+      款式對應數量: orderDetails.map(item => item.style + ' / ' + item.qty + '件').join('\n'),
+      商品明細: orderDetailsText,
+      商品明細JSON: JSON.stringify(orderDetails),
+      款式數量: selectedStyles.size,
+      總件數: totalQty,
+      單價: UNIT_PRICE,
+      原價: originalTotal,
+      優惠碼: couponCodeUsed,
+      優惠折扣: discount,
+      總金額: total,
+      付款方式: 'ATM轉帳/匯款',
+      匯款後五碼: last5,
+      備註: note,
+      ...itemColumns
+    };
+
+    try {
+      // ✅ 穩定收單版：暫時不使用 Formspree，只送 Google Sheet。
+      // 目的：避免 Formspree 驗證信收不到，導致客人無法下單。
+      if (!GSHEET_URL || GSHEET_URL === 'YOUR_APPS_SCRIPT_URL') {
+        throw new Error('尚未設定 Google Sheet Apps Script URL');
+      }
+
+      await fetch(GSHEET_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+
+      // no-cors 無法讀取伺服器回應；只要瀏覽器沒有丟網路錯誤，就讓客人進成功頁，避免漏單。
+      console.log('訂單已送往 Google Sheet', payload);
+    } catch(e) {
+      console.error('送出失敗', e);
+      alert('訂單送出時發生問題。請截圖此頁，直接私訊 IG：@alp.sheep');
+      btn.disabled = false;
+      btn.textContent = '送出訂單';
+      return;
+    }
+
+    document.getElementById('form-view').style.display = 'none';
+    document.getElementById('checkout-view').classList.remove('open');
+    document.getElementById('checkout-view').style.display = 'none';
+    document.getElementById('order-bar').style.display = 'none';
+    const sv = document.getElementById('success-view');
+    sv.style.display = 'block';
+    document.getElementById('success-msg').innerHTML =
+      `感謝 <strong>${name}</strong> 的訂購！<br>` +
+      `訂單編號：<strong>${orderNo}</strong><br>` +
+      `${orderDetails.map(item => `${item.style}｜尺寸 ${item.size}｜${item.qty} 件｜NT$${item.subtotal.toLocaleString()}`).join('<br>')}<br>` +
+      `總件數：${totalQty} 件<br>` +
+      (discount > 0 ? `優惠碼：${couponCodeUsed}｜折扣：-NT$${discount.toLocaleString()}<br>` : '') +
+      `<strong>總金額：NT$${total.toLocaleString()}</strong><br>` +
+      `匯款後五碼：<strong>${last5}</strong><br><br>` +
+      `訂單已送出，我們會透過電話或 Email 與你聯絡確認。<br>如果你不放心，也可以截圖私訊 IG：@alp.sheep`;
+  }
+  updateTotal();
+</script>
+
+
+<script>
+(function () {
+  const SHRINK_ON = 90;
+  const SHRINK_OFF = 45;
+  let shrunk = false;
+  let ticking = false;
+
+  function applyHeaderState() {
+    const y = window.scrollY || document.documentElement.scrollTop || 0;
+
+    if (!shrunk && y > SHRINK_ON) {
+      shrunk = true;
+      document.body.classList.add('header-shrink');
+    } else if (shrunk && y < SHRINK_OFF) {
+      shrunk = false;
+      document.body.classList.remove('header-shrink');
+    }
+
+    ticking = false;
+  }
+
+  function onScroll() {
+    if (!ticking) {
+      window.requestAnimationFrame(applyHeaderState);
+      ticking = true;
+    }
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('load', applyHeaderState);
+  applyHeaderState();
+})();
+</script>
+
+
+<script>
+(function () {
+  const SHRINK_ON = 80;
+  const SHRINK_OFF = 30;
+  let shrunk = false;
+  let ticking = false;
+
+  function hasSelectedProduct() {
+    const selectedTags = document.querySelectorAll('.sel-tag, .summary-item, .order-item, .cart-item');
+    if (selectedTags.length > 0) return true;
+
+    const selectedCards = document.querySelectorAll('.style-card.on, .product-card.on, .card.on');
+    if (selectedCards.length > 0) return true;
+
+    const checkoutCandidates = [
+      document.querySelector('.checkout-panel'),
+      document.querySelector('.side-checkout'),
+      document.querySelector('.side-panel'),
+      document.querySelector('.order-summary-panel'),
+      document.querySelector('#side-checkout'),
+      document.querySelector('#order-summary')
+    ].filter(Boolean);
+
+    return checkoutCandidates.some(el => {
+      const style = window.getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
+    });
+  }
+
+  function applyHeaderState() {
+    const y = window.scrollY || document.documentElement.scrollTop || 0;
+
+    if (!shrunk && y > SHRINK_ON) {
+      shrunk = true;
+      document.body.classList.add('header-shrink');
+    } else if (shrunk && y < SHRINK_OFF) {
+      shrunk = false;
+      document.body.classList.remove('header-shrink');
+    }
+
+    document.body.classList.toggle('header-hidden', hasSelectedProduct());
+
+    ticking = false;
+  }
+
+  function requestUpdate() {
+    if (!ticking) {
+      window.requestAnimationFrame(applyHeaderState);
+      ticking = true;
+    }
+  }
+
+  window.addEventListener('scroll', requestUpdate, { passive: true });
+  window.addEventListener('load', requestUpdate);
+  window.addEventListener('click', () => setTimeout(requestUpdate, 0), true);
+  window.addEventListener('input', requestUpdate, true);
+
+  const mo = new MutationObserver(requestUpdate);
+  mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+
+  requestUpdate();
+})();
+</script>
+
+
+<!-- === ALPHASHEEP CLEAN FINAL PATCH === -->
+<style>
+/* 1. Header：固定、變矮、商品頁一定顯示 */
+header {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  z-index: 900 !important;
+  padding: 8px 16px 10px !important;
+  background: #111 !important;
+  opacity: 1 !important;
+  transform: translateY(0) translateZ(0) !important;
+  pointer-events: auto !important;
+  transition: padding 0.28s ease, box-shadow 0.28s ease, transform 0.28s ease, opacity 0.22s ease !important;
+}
+header h1 {
+  font-size: clamp(1.6rem, 4vw, 2.4rem) !important;
+  margin: 5px 0 2px !important;
+  line-height: 1 !important;
+}
+header p { display: none !important; }
+.header-tools {
+  margin-top: 6px !important;
+  gap: 4px !important;
+}
+.search-input {
+  padding: 8px 14px !important;
+  font-size: 12px !important;
+}
+.search-hint {
+  font-size: 10px !important;
+}
+body.alpha-page-products,
+body.alpha-page-products.header-hidden,
+body.alpha-page-products.has-selection,
+body.alpha-page-products.checkout-active,
+body.alpha-page-products.split-mode {
+  padding-top: 92px !important;
+}
+body.alpha-page-products header,
+body.alpha-page-products.header-hidden header,
+body.alpha-page-products.has-selection header,
+body.alpha-page-products.checkout-active header,
+body.alpha-page-products.split-mode header {
+  opacity: 1 !important;
+  transform: translateY(0) translateZ(0) !important;
+  pointer-events: auto !important;
+}
+body.header-shrink.alpha-page-products {
+  padding-top: 76px !important;
+}
+body.header-shrink.alpha-page-products header {
+  padding: 6px 16px 8px !important;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.14) !important;
+}
+body.header-shrink.alpha-page-products header h1 {
+  font-size: clamp(1.25rem, 3.2vw, 1.9rem) !important;
+}
+
+/* 2. Checkout：確認訂單頁隱藏 header，返回商品頁才顯示 */
+body.alpha-page-checkout,
+body.alpha-page-checkout.header-hidden,
+body.alpha-page-checkout.has-selection,
+body.alpha-page-checkout.checkout-active,
+body.alpha-page-checkout.split-mode {
+  padding-top: 0 !important;
+}
+body.alpha-page-checkout header {
+  opacity: 0 !important;
+  transform: translateY(-110%) translateZ(0) !important;
+  pointer-events: none !important;
+}
+
+/* 3. 商品頁 / 確認訂單頁：只能二選一 */
+body.alpha-page-products #form-view { display: block !important; }
+body.alpha-page-products #checkout-view { display: none !important; }
+body.alpha-page-checkout #form-view { display: none !important; }
+body.alpha-page-checkout #checkout-view { display: block !important; }
+body.alpha-page-success #form-view,
+body.alpha-page-success #checkout-view,
+body.alpha-page-success #order-bar { display: none !important; }
+body.alpha-page-success #success-view { display: block !important; }
+
+/* 4. 返回按鈕微調 */
+.back-home-btn {
+  margin-top: 5px !important;
+}
+
+/* 5. 確認訂單右側文案 */
+.checkout-flex {
+  display: flex !important;
+  gap: 48px !important;
+  align-items: flex-start !important;
+}
+.checkout-left { flex: 1 !important; }
+.checkout-right {
+  width: 320px !important;
+  flex-shrink: 0 !important;
+}
+.checkout-copy {
+  font-size: 13px !important;
+  line-height: 1.7 !important;
+  color: #111 !important;
+  margin-top: 18px !important;
+}
+@media (max-width: 768px) {
+  .checkout-flex { flex-direction: column !important; gap: 20px !important; }
+  .checkout-right { width: 100% !important; }
+}
+
+/* 6. 底部總計文字 */
+.order-bar {
+  justify-content: flex-start !important;
+  gap: 18px !important;
+}
+.order-bar .bar-total {
+  flex: 0 0 auto !important;
+  min-width: 110px !important;
+}
+.cta-decision-copy {
+  flex: 0 1 520px !important;
+  max-width: 520px !important;
+  margin-left: 0 !important;
+  padding-left: 18px !important;
+  color: #111 !important;
+}
+.cta-decision-copy .cta-points { color: #333 !important; }
+.cta-decision-copy strong { color: #000 !important; }
+.order-bar .submit-btn { margin-left: auto !important; }
+
+
+.submit-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+/* 原本文字 */
+.submit-btn span {
+  transition: opacity 0.2s;
+}
+
+/* hover 隱藏原文字 */
+.submit-btn:hover {
+  color: transparent;
+}
+
+/* 新文字 */
+.submit-btn::after {
+  content: "別猶豫。你已經知道答案了。";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, 10px);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  opacity: 0;
+  transition: all 0.25s ease;
+}
+
+/* hover 顯示 */
+.submit-btn:hover::after {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+
+.submit-btn {
+  position: relative;
+  overflow: visible;
+}
+
+/* hover 出現新文字 */
+.submit-btn::after {
+  content: "別猶豫\A你已經知道答案了";
+  white-space: pre-line;
+
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: #fff;
+  opacity: 0;
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  text-align: center;
+  white-space: pre;
+}
+
+/* hover 時顯示新文字 */
+.submit-btn:hover::after {
+  opacity: 1;
+}
+
+/* 原本文字變淡（不是消失） */
+.submit-btn:hover {
+  color: rgba(255,255,255,0.15);
+}
+
+
+/* === MOBILE READABILITY FIX：手機板可正常閱讀 === */
+@media (max-width: 768px) {
+  html, body {
+    width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
+  body.alpha-page-products {
+    padding-top: 116px !important;
+  }
+
+  body.header-shrink.alpha-page-products {
+    padding-top: 64px !important;
+  }
+
+  main {
+    width: 100% !important;
+    padding: 1rem 0.9rem 210px !important;
+  }
+
+  body.alpha-page-checkout main {
+    padding: 1rem 0.75rem 160px !important;
+  }
+
+  header {
+    padding: 0.68rem 0.8rem 0.72rem !important;
+  }
+
+  header h1 {
+    font-size: clamp(1.85rem, 10vw, 2.55rem) !important;
+    letter-spacing: 0.14em !important;
+  }
+
+  header p,
+  .search-hint {
+    font-size: 10px !important;
+    line-height: 1.45 !important;
+  }
+
+  .search-wrap {
+    width: 100% !important;
+  }
+
+  .search-input {
+    padding: 10px 14px !important;
+    font-size: 13px !important;
+  }
+
+  .card,
+  .side-card,
+  .checkout-card .side-card,
+  .product-detail-card,
+  .not-found-card {
+    padding: 14px !important;
+    border-radius: 14px !important;
+  }
+
+  .checkout-view {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .checkout-flex {
+    gap: 12px !important;
+  }
+
+  .checkout-heading h2 {
+    font-size: clamp(2rem, 13vw, 3rem) !important;
+  }
+
+  .checkout-heading p,
+  .checkout-copy,
+  .side-note,
+  .pay-note,
+  .product-copy-block p {
+    font-size: 13px !important;
+    line-height: 1.85 !important;
+  }
+
+  .checkout-right {
+    width: 100% !important;
+  }
+
+  .checkout-copy {
+    margin-top: 0 !important;
+    padding: 12px 13px !important;
+    background: var(--light) !important;
+    border-radius: 10px !important;
+  }
+
+  .row2 {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+
+  input, select, textarea {
+    font-size: 16px !important; /* 避免 iPhone 點輸入框自動放大 */
+    min-height: 44px !important;
+  }
+
+  .detail-table-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .detail-table.side-table {
+    min-width: 560px !important;
+    table-layout: fixed !important;
+  }
+
+  .side-title,
+  .side-title-row .side-title {
+    font-size: 16px !important;
+  }
+
+  .pay-acct-row,
+  .pay-bank-row {
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+
+  .pay-acct-num {
+    font-size: 22px !important;
+    word-break: break-all !important;
+  }
+
+  .order-bar {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom)) !important;
+    background: rgba(255,255,255,0.98) !important;
+    z-index: 9998 !important;
+  }
+
+  .order-bar .bar-total {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: none !important;
+  }
+
+  .order-bar .bar-amount {
+    font-size: 22px !important;
+  }
+
+  .cta-decision-copy {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 8px 0 0 !important;
+    border-left: none !important;
+    border-top: 0.5px solid var(--border) !important;
+    font-size: 11.5px !important;
+    line-height: 1.55 !important;
+  }
+
+  .cta-decision-copy .cta-points {
+    display: block !important;
+    white-space: normal !important;
+  }
+
+  .order-bar .submit-btn {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    min-height: 46px !important;
+  }
+
+  .submit-btn:hover {
+    color: #fff !important;
+  }
+
+  .submit-btn::after {
+    display: none !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .style-grid,
+  main.has-selected-items .style-grid,
+  #form-view .style-grid,
+  main.has-selected-items #form-view .style-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .cta-decision-copy {
+    font-size: 11px !important;
+  }
+}
+
+
+/*優惠碼*/
+.coupon-box{
+  margin-top:12px;
+  padding:14px 16px;
+  background:#fff;
+  border:0.5px solid var(--border);
+  border-radius:9px;
+}
+.coupon-row{
+  display:flex;
+  gap:8px;
+}
+.coupon-row input{
+  flex:1;
+}
+.coupon-row button{
+  white-space:nowrap;
+  border:0.5px solid var(--black);
+  background:var(--black);
+  color:#fff;
+  border-radius:7px;
+  padding:9px 14px;
+  cursor:pointer;
+}
+.coupon-msg{
+  margin-top:6px;
+  font-size:11px;
+  display:none;
+}
+.coupon-msg.ok{display:block;color:#2e7d32;}
+.coupon-msg.err{display:block;color:#c0392b;}
+.discount-row{
+  color:#2e7d32;
+}
+@media(max-width:520px){
+  .coupon-row{flex-direction:column;}
+  .coupon-row button{width:100%;}
+}
+/*優惠碼*/
+
+</style>
+
+<script>
+(function () {
+  function setAlphaPage(mode) {
+    document.body.classList.remove(
+      'alpha-page-products',
+      'alpha-page-checkout',
+      'alpha-page-success',
+      'header-hidden',
+      'has-selection',
+      'checkout-active',
+      'split-mode'
+    );
+    document.body.classList.add('alpha-page-' + mode);
+  }
+
+  window.goToCheckout = function () {
+    if (selectedStyles.size === 0) {
+      showErr('e-style', true);
+      document.getElementById('style-scroll').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    showErr('e-style', false);
+    renderOrderBreakdown();
+
+    document.getElementById('product-detail-view').classList.remove('open');
+    document.getElementById('not-found-view').classList.remove('open');
+    setAlphaPage('checkout');
+
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = false;
+    btn.textContent = '送出訂單';
+    btn.setAttribute('onclick', 'submitOrder()');
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.backToProducts = function () {
+    document.getElementById('product-detail-view').classList.remove('open');
+    document.getElementById('not-found-view').classList.remove('open');
+    setAlphaPage('products');
+
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = false;
+    btn.textContent = '確認送出訂單';
+    btn.setAttribute('onclick', 'goToCheckout()');
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.backToHome = function () {
+    document.getElementById('product-detail-view').classList.remove('open');
+    document.getElementById('not-found-view').classList.remove('open');
+    document.getElementById('form-view').style.display = '';
+    const search = document.getElementById('product-search');
+    if (search) search.value = '';
+    setAlphaPage('products');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const originalSubmitOrder = window.submitOrder;
+  if (typeof originalSubmitOrder === 'function') {
+    window.submitOrder = async function () {
+      await originalSubmitOrder.apply(this, arguments);
+      if (document.getElementById('success-view').style.display === 'block') {
+        setAlphaPage('success');
+      }
+    };
+  }
+
+  setAlphaPage('products');
+})();
+// === 強制把所有「款式X」改成「AS-XX」 ===
+(function () {
+  function fixText(node) {
+    if (node.nodeType === 3) { // 文字節點
+      node.nodeValue = node.nodeValue.replace(/款式\s*(\d{1,2})/g, (_, num) => {
+        return 'AS-' + String(num).padStart(2, '0');
+      });
+    } else {
+      node.childNodes.forEach(fixText);
+    }
+  }
+
+  function runFix() {
+    fixText(document.body);
+  }
+
+  // 初始執行
+  document.addEventListener("DOMContentLoaded", runFix);
+
+  // 監聽動態更新（你這頁很多JS動態渲染）
+  const observer = new MutationObserver(runFix);
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+})();
+
+
+
+/*優惠碼 - AlphaSheep 最終版：saxyuan1000 折 NT$1,000，5/1~5/3 有效 */
+(function () {
+  const COUPON_CODE = 'saxyuan1000';
+  const COUPON_DISCOUNT = 1000;
+  const COUPON_START = new Date('2026-05-01T00:00:00+08:00');
+  const COUPON_END = new Date('2026-05-04T00:00:00+08:00');
+  let couponApplied = false;
+
+  function isCouponActive() {
+    const now = new Date();
+    return now >= COUPON_START && now < COUPON_END;
+  }
+
+  window.getAlphaCouponState = function (originalTotal) {
+    const input = document.getElementById('coupon-code');
+    const code = input ? input.value.trim().toLowerCase() : '';
+    const active = isCouponActive();
+    const applied = couponApplied && code === COUPON_CODE && active && originalTotal > 0;
+    const discount = applied ? Math.min(COUPON_DISCOUNT, originalTotal) : 0;
+    return {
+      code: code,
+      active: active,
+      applied: applied,
+      discount: discount,
+      originalTotal: originalTotal,
+      finalTotal: Math.max(0, originalTotal - discount)
+    };
+  };
+
+  window.applyCoupon = function () {
+    const input = document.getElementById('coupon-code');
+    const msg = document.getElementById('coupon-msg');
+    if (!input || !msg) return;
+
+    const code = input.value.trim().toLowerCase();
+
+    if (code === '') {
+      couponApplied = false;
+      msg.textContent = '';
+      msg.className = 'coupon-msg';
+    } else if (code === COUPON_CODE && isCouponActive()) {
+      couponApplied = true;
+      msg.textContent = '優惠碼已套用，折抵 NT$1,000';
+      msg.className = 'coupon-msg ok';
+    } else if (code === COUPON_CODE && !isCouponActive()) {
+      couponApplied = false;
+      msg.textContent = '優惠碼已失效（僅限 5/1–5/3）';
+      msg.className = 'coupon-msg err';
+    } else {
+      couponApplied = false;
+      msg.textContent = '優惠碼錯誤，請重新確認';
+      msg.className = 'coupon-msg err';
+    }
+
+    renderOrderBreakdown();
+  };
+
+  const originalRenderOrderBreakdown = window.renderOrderBreakdown || renderOrderBreakdown;
+  window.renderOrderBreakdown = function () {
+    originalRenderOrderBreakdown();
+
+    const totalQty = [...selectedStyles.values()].reduce((sum, item) => sum + item.qty, 0);
+    const originalTotal = UNIT_PRICE * totalQty;
+    const state = window.getAlphaCouponState(originalTotal);
+
+    const summaryBox = document.querySelector('.calc-summary');
+    if (summaryBox && !document.getElementById('discount-row')) {
+      const totalRow = summaryBox.querySelector('.summary-total');
+      if (totalRow) {
+        totalRow.insertAdjacentHTML('beforebegin', `
+          <div class="summary-row discount-row" id="discount-row" style="display:none;">
+            <span class="summary-label">優惠折扣</span>
+            <span class="summary-val" id="discount-display">-NT$1,000</span>
+          </div>
+        `);
+      }
+    }
+
+    const discountRow = document.getElementById('discount-row');
+    const discountDisplay = document.getElementById('discount-display');
+    if (discountRow) discountRow.style.display = state.discount > 0 ? 'flex' : 'none';
+    if (discountDisplay) discountDisplay.textContent = '-' + money(state.discount);
+
+    const totalDisplay = document.getElementById('total-display');
+    const barTotalDisplay = document.getElementById('bar-total-display');
+    if (totalDisplay) totalDisplay.textContent = money(state.finalTotal);
+    if (barTotalDisplay) barTotalDisplay.textContent = money(state.finalTotal);
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const input = document.getElementById('coupon-code');
+    if (input) input.addEventListener('input', window.applyCoupon);
+    renderOrderBreakdown();
+  });
+})();
+
+</script>
+
+</body>
+</html>
